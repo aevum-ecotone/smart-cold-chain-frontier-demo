@@ -1,0 +1,49 @@
+{
+ "name":"ColdChainSemantic", "measure_table":"Shipments", "source_schema":"dbo",
+ "tables":{
+ "Suppliers":{"source":"cc_suppliers","pk":"supplier_id","columns":{"supplier_id":"string","supplier_name":"string"}},
+ "Customers":{"source":"cc_customers","pk":"customer_id","columns":{"customer_id":"string","customer_name":"string"}},
+ "Products":{"source":"cc_products","pk":"product_id","columns":{"product_id":"string","product_name":"string","category":"string","min_temp_c":"double","max_temp_c":"double"}},
+ "Batches":{"source":"cc_batches","pk":"batch_id","columns":{"batch_id":"string","product_id":"string","supplier_id":"string","lot_code":"string","manufactured_utc":"datetime","expires_utc":"datetime"}},
+ "Nodes":{"source":"cc_nodes","pk":"node_id","columns":{"node_id":"string","node_name":"string","node_type":"string"}},
+ "Vehicles":{"source":"cc_vehicles","pk":"vehicle_id","columns":{"vehicle_id":"string","reefer_unit_id":"string","capacity_kg":"int64"}},
+ "Sensors":{"source":"cc_sensors","pk":"sensor_id","columns":{"sensor_id":"string","vehicle_id":"string","unit":"string","sampling_interval_minutes":"int64"}},
+ "Shipments":{"source":"cc_shipments","pk":"shipment_id","columns":{"shipment_id":"string","batch_id":"string","customer_id":"string","vehicle_id":"string","origin_node_id":"string","destination_node_id":"string","depart_utc":"datetime","planned_arrival_utc":"datetime","actual_arrival_utc":"datetime","scenario":"string","min_temp_c":"double","max_temp_c":"double","expected_readings":"int64"}},
+ "ShipmentBatches":{"source":"cc_shipment_batches","pk":"shipment_batch_id","columns":{"shipment_batch_id":"int64","shipment_id":"string","batch_id":"string"}},
+ "Events":{"source":"cc_events","pk":"event_id","columns":{"event_id":"int64","shipment_id":"string","sensor_id":"string","event_type":"string","event_utc":"datetime","details":"string"}},
+ "TemperatureReadings":{"source":"cc_temperature_readings","pk":"reading_id","columns":{"reading_id":"int64","shipment_id":"string","sensor_id":"string","reading_utc":"datetime","temperature_c":"double"}},
+ "ShipmentHealth":{"source":"cc_shipment_health","pk":"shipment_id","columns":{"shipment_id":"string","batch_id":"string","customer_id":"string","vehicle_id":"string","origin_node_id":"string","destination_node_id":"string","depart_utc":"datetime","planned_arrival_utc":"datetime","actual_arrival_utc":"datetime","expected_samples":"int64","observed_samples":"int64","missing_samples":"int64","out_of_range_samples":"int64","min_observed_c":"double","max_observed_c":"double","has_temp_excursion":"int64","has_sensor_gap":"int64","is_delayed":"int64"}}
+ },
+ "relationships":[
+ {"from_table":"Customers","from_column":"customer_id","to_table":"Shipments","to_column":"customer_id","active":true,"cardinality":"oneToMany","cross_filter":"single"},
+ {"from_table":"Vehicles","from_column":"vehicle_id","to_table":"Shipments","to_column":"vehicle_id","active":true,"cardinality":"oneToMany","cross_filter":"single"},
+ {"from_table":"Nodes","from_column":"node_id","to_table":"Shipments","to_column":"origin_node_id","active":false,"cardinality":"oneToMany","cross_filter":"single"},
+ {"from_table":"Suppliers","from_column":"supplier_id","to_table":"Batches","to_column":"supplier_id","active":true,"cardinality":"oneToMany","cross_filter":"single"},
+ {"from_table":"Products","from_column":"product_id","to_table":"Batches","to_column":"product_id","active":true,"cardinality":"oneToMany","cross_filter":"single"},
+ {"from_table":"Vehicles","from_column":"vehicle_id","to_table":"Sensors","to_column":"vehicle_id","active":true,"cardinality":"oneToMany","cross_filter":"single"},
+ {"from_table":"Shipments","from_column":"shipment_id","to_table":"ShipmentBatches","to_column":"shipment_id","active":true,"cardinality":"oneToMany","cross_filter":"single"},
+ {"from_table":"Batches","from_column":"batch_id","to_table":"ShipmentBatches","to_column":"batch_id","active":true,"cardinality":"oneToMany","cross_filter":"single"},
+ {"from_table":"Shipments","from_column":"shipment_id","to_table":"Events","to_column":"shipment_id","active":true,"cardinality":"oneToMany","cross_filter":"single"},
+ {"from_table":"Shipments","from_column":"shipment_id","to_table":"TemperatureReadings","to_column":"shipment_id","active":true,"cardinality":"oneToMany","cross_filter":"single"},
+ {"from_table":"Shipments","from_column":"shipment_id","to_table":"ShipmentHealth","to_column":"shipment_id","active":true,"cardinality":"oneToOne","cross_filter":"single"},
+ {"from_table":"Sensors","from_column":"sensor_id","to_table":"Events","to_column":"sensor_id","active":false,"cardinality":"oneToMany","cross_filter":"single"},
+ {"from_table":"Sensors","from_column":"sensor_id","to_table":"TemperatureReadings","to_column":"sensor_id","active":false,"cardinality":"oneToMany","cross_filter":"single"}
+ ],
+ "measures":{
+ "Shipment Count":"DISTINCTCOUNT(Shipments[shipment_id])",
+ "Observed Readings":"SUM(ShipmentHealth[observed_samples])",
+ "Expected Readings":"SUM(ShipmentHealth[expected_samples])",
+ "Missing Readings":"SUM(ShipmentHealth[missing_samples])",
+ "Out of Range Readings":"SUM(ShipmentHealth[out_of_range_samples])",
+ "Excursion Shipments":"CALCULATE(DISTINCTCOUNT(ShipmentHealth[shipment_id]), ShipmentHealth[has_temp_excursion] = 1)",
+ "Gap Shipments":"CALCULATE(DISTINCTCOUNT(ShipmentHealth[shipment_id]), ShipmentHealth[has_sensor_gap] = 1)",
+ "Delayed Shipments":"CALCULATE(DISTINCTCOUNT(ShipmentHealth[shipment_id]), ShipmentHealth[is_delayed] = 1)",
+ "On-time Shipment Rate":"DIVIDE([Shipment Count] - [Delayed Shipments], [Shipment Count])",
+ "Reading Completeness":"DIVIDE([Observed Readings], [Expected Readings])",
+ "Excursion Shipment Rate":"DIVIDE([Excursion Shipments], [Shipment Count])",
+ "Traceable Batch Count":"CALCULATE(DISTINCTCOUNT(ShipmentBatches[batch_id]), TREATAS(VALUES(Shipments[shipment_id]), ShipmentBatches[shipment_id]))",
+ "Batch Related Shipments":"CALCULATE(DISTINCTCOUNT(ShipmentBatches[shipment_id]), TREATAS(VALUES(Batches[batch_id]), ShipmentBatches[batch_id]))",
+ "Batch Excursion Shipments":"VAR BatchShipments = CALCULATETABLE(VALUES(ShipmentBatches[shipment_id]), TREATAS(VALUES(Batches[batch_id]), ShipmentBatches[batch_id])) RETURN CALCULATE([Excursion Shipments], TREATAS(BatchShipments, Shipments[shipment_id]))"
+ },
+ "business_rules":{"temperature_range_c":[2,8],"excursion":"at least one actual reading outside 2 to 8 C; not a 300 second event","missing":"observed_samples < expected_samples","late":"actual_arrival_utc > planned_arrival_utc","timezone":"UTC","scope":"synthetic demo"}
+}

@@ -1,0 +1,14 @@
+// Execute in deployed Power BI DAX Query View; NOT executed on tenant in this repo.
+EVALUATE ROW(
+ "Shipment Count",[Shipment Count],
+ "Observed Readings",[Observed Readings],
+ "Expected Readings",[Expected Readings],
+ "Missing Readings",[Missing Readings],
+ "Out of Range Readings",[Out of Range Readings],
+ "Excursion Shipments",[Excursion Shipments],
+ "Gap Shipments",[Gap Shipments],
+ "Delayed Shipments",[Delayed Shipments],
+ "On-time Shipment Rate",[On-time Shipment Rate],
+ "Reading Completeness",[Reading Completeness]
+)
+// For a separate query: EVALUATE SUMMARIZECOLUMNS(Batches[batch_id], "Related Shipments",[Batch Related Shipments],"Excursions",[Batch Excursion Shipments])
