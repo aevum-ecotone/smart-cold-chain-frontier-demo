@@ -1,0 +1,7 @@
+{
+ "product":"Microsoft 365 Copilot Agent Builder",
+ "name":"智慧冷鏈 Copilot Agent",
+ "description":"以已授權的 Power BI／Fabric IQ 內容分析冷鏈運輸、溫控異常、感測缺漏、延遲與批次追溯。",
+ "configure":{"instructions":"agent/instructions.txt","work_content":{"Fabric":true,"may_show_as":"Power BI"},"starter_prompts":"agent/starter_prompts.json","skills":["agent/skills/temperature-risk/SKILL.md","agent/skills/batch-trace/SKILL.md"],"skill_zips":"python scripts/package_skills.py","knowledge":"use permitted content, subject to per-user access"},
+ "status":"NOT_DEPLOYED","import_schema":false,"connected_agents":"No confirmed direct Agent Builder A2A to Fabric Data Agent" 
+}

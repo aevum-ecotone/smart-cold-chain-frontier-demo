@@ -1,0 +1,38 @@
+{
+ "name":"ColdChainOntology","status":"DESIGN_NOT_DEPLOYED",
+ "entity_types":[
+ {"name":"Supplier","table":"Suppliers","id":"supplier_id","properties":"supplier_id supplier_name"},
+ {"name":"Customer","table":"Customers","id":"customer_id","properties":"customer_id customer_name"},
+ {"name":"Product","table":"Products","id":"product_id","properties":"product_id product_name category min_temp_c max_temp_c"},
+ {"name":"Batch","table":"Batches","id":"batch_id","properties":"batch_id product_id supplier_id lot_code manufactured_utc expires_utc"},
+ {"name":"Node","table":"Nodes","id":"node_id","properties":"node_id node_name node_type"},
+ {"name":"Vehicle","table":"Vehicles","id":"vehicle_id","properties":"vehicle_id reefer_unit_id capacity_kg"},
+ {"name":"Sensor","table":"Sensors","id":"sensor_id","properties":"sensor_id vehicle_id unit sampling_interval_minutes"},
+ {"name":"Shipment","table":"Shipments","id":"shipment_id","properties":"shipment_id batch_id customer_id vehicle_id origin_node_id destination_node_id depart_utc planned_arrival_utc actual_arrival_utc scenario min_temp_c max_temp_c expected_readings"},
+ {"name":"ShipmentBatch","table":"ShipmentBatches","id":"shipment_batch_id","properties":"shipment_batch_id shipment_id batch_id"},
+ {"name":"Event","table":"Events","id":"event_id","properties":"event_id shipment_id sensor_id event_type event_utc details"},
+ {"name":"TemperatureReading","table":"TemperatureReadings","id":"reading_id","properties":"reading_id shipment_id sensor_id reading_utc temperature_c"},
+ {"name":"ShipmentHealth","table":"ShipmentHealth","id":"shipment_id","properties":"shipment_id batch_id customer_id vehicle_id origin_node_id destination_node_id depart_utc planned_arrival_utc actual_arrival_utc expected_samples observed_samples missing_samples out_of_range_samples min_observed_c max_observed_c has_temp_excursion has_sensor_gap is_delayed"}
+ ],
+ "relationships":[
+ {"name":"Shipment_has_BatchLink","origin":"Shipment","target":"ShipmentBatch","origin_key":"shipment_id","target_key":"shipment_id"},
+ {"name":"Batch_has_BatchLink","origin":"Batch","target":"ShipmentBatch","origin_key":"batch_id","target_key":"batch_id"},
+ {"name":"Shipment_has_primary_Batch","origin":"Shipment","target":"Batch","origin_key":"batch_id","target_key":"batch_id"},
+ {"name":"Batch_has_Product","origin":"Batch","target":"Product","origin_key":"product_id","target_key":"product_id"},
+ {"name":"Batch_has_Supplier","origin":"Batch","target":"Supplier","origin_key":"supplier_id","target_key":"supplier_id"},
+ {"name":"Shipment_has_Customer","origin":"Shipment","target":"Customer","origin_key":"customer_id","target_key":"customer_id"},
+ {"name":"Shipment_has_Vehicle","origin":"Shipment","target":"Vehicle","origin_key":"vehicle_id","target_key":"vehicle_id"},
+ {"name":"Vehicle_has_Sensor","origin":"Vehicle","target":"Sensor","origin_key":"vehicle_id","target_key":"vehicle_id"},
+ {"name":"Shipment_origin_Node","origin":"Shipment","target":"Node","origin_key":"origin_node_id","target_key":"node_id"},
+ {"name":"Shipment_destination_Node","origin":"Shipment","target":"Node","origin_key":"destination_node_id","target_key":"node_id"},
+ {"name":"Shipment_has_Health","origin":"Shipment","target":"ShipmentHealth","origin_key":"shipment_id","target_key":"shipment_id"},
+ {"name":"Shipment_has_Readings","origin":"Shipment","target":"TemperatureReading","origin_key":"shipment_id","target_key":"shipment_id"},
+ {"name":"Sensor_has_Readings","origin":"Sensor","target":"TemperatureReading","origin_key":"sensor_id","target_key":"sensor_id"},
+ {"name":"Shipment_has_Events","origin":"Shipment","target":"Event","origin_key":"shipment_id","target_key":"shipment_id"},
+ {"name":"Sensor_has_Events","origin":"Sensor","target":"Event","origin_key":"sensor_id","target_key":"sensor_id"}
+ ],
+ "many_to_many":{"relationship":"Shipment_to_Batch","mapping_table":"cc_shipment_batches","origin_key":"shipment_id","target_key":"batch_id","status":"MANUAL_NOT_DEPLOYED"},
+ "metrics_source":"semantic/model_contract.json::measures",
+ "timeseries":[{"entity":"Sensor","source_kind":"Lakehouse Delta","source_table":"cc_temperature_readings","entity_key":"sensor_id","source_key":"sensor_id","timestamp":"reading_utc","properties":["temperature_c","reading_id","shipment_id"],"filter_note":"sensor reused across trips; filter shipment_id and time too","status":"MANUAL_NOT_DEPLOYED"}],
+ "binding_status":"NOT_DEPLOYED","note":"An implementation mapping and acceptance checklist, NOT Fabric Ontology import API schema. Generate from Semantic Model, review all entity types, properties, relationship mapping and metrics, add time series manually."
+}
