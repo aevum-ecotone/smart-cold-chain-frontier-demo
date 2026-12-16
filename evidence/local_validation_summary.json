@@ -1,0 +1,10 @@
+{
+ "executed_on":"2026-12-16",
+ "execution_scope":"Local Python 3.12.16, Faker 38.2.0, pyarrow 25.0.1 with original 3.54M-row ZIP inputs",
+ "result":{"generator_source":"code/generate.py","generated_row_count":3542414,"data_quality_passed":45,"data_quality_failed":0,"semantic_ontology_agent_contract_tests":5,"contract_failed":0},
+ "remote_github_actions":"NOT VERIFIED; latest run not claimed",
+ "microsoft_fabric":"NOT RUN",
+ "microsoft_365_agent_builder":"NOT RUN",
+ "evidence_source":"Prior local dataset plus local validation invocation; remote CI must generate its own independent evidence",
+ "limits":"This result does not prove deployed TMSL model compatibility, Fabric ontology bindings, DAX query performance, Power BI security or Agent Builder skills execution."
+}

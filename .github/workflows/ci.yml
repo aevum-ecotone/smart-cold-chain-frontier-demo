@@ -1,0 +1,63 @@
+name: Cold Chain Frontier Reproducibility
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local-gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install pinned packages
+        run: python -m pip install -r requirements.txt
+      - name: Generate deterministic synthetic data (3.54 million rows)
+        run: python code/generate.py --out data --shipments 36000 --seed 20261216
+      - name: Run independent quality checks and ground truth
+        run: python code/validate.py --data data --evidence evidence
+      - name: Calculate serving mart
+        run: python code/build_mart.py --data data --evidence evidence
+      - name: Package Agent Builder skills
+        run: python scripts/package_skills.py
+      - name: Assert Semantic Model, Ontology and Agent contracts
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Generate deployment-ready template model.bim
+        run: python semantic/build_model.py --server placeholder.sql.fabric.microsoft.com --database coldchain_demo
+      - name: Verify full Ground Truth against reference values
+        run: |
+          python - <<'PY'
+          import json
+          actual=json.load(open('evidence/ground_truth.json'))
+          expected=json.load(open('evidence/expected_ground_truth.json'))
+          for key,val in expected.items():
+              assert actual[key]==val, f'{key}: {actual[key]} != {val}'
+          print('Local Ground Truth matched reference; NOT a Fabric tenant test')
+          PY
+      - name: Upload local reproducibility evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: local-coldchain-evidence
+          path: |
+            evidence/ground_truth.json
+            evidence/test_summary.json
+            evidence/quality_checks.csv
+            evidence/sha256.json
+            semantic/model.bim
+            agent/packages/*.zip
+          if-no-files-found: warn
+  tenant-live:
+    if: github.event_name == 'workflow_dispatch'
+    needs: local-gates
+    runs-on: ubuntu-latest
+    environment: fabric-tenant-approval
+    steps:
+      - run: |
+          echo 'NOT RUN: no authenticated live Fabric/Agent Builder validation harness is configured'
+          exit 1
